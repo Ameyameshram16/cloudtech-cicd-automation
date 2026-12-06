@@ -1,155 +1,198 @@
-# CloudTech – Automated CI/CD Deployment on AWS
+# CloudTech – End-to-End CI/CD Automation on AWS
 
-A hands-on DevOps project that automates the build and deployment of a static website using GitHub, Jenkins, Docker, Amazon ECR, and K3s Kubernetes on AWS.
+An end-to-end DevOps project demonstrating automated application deployment using **Jenkins, Docker, Amazon ECR, Kubernetes (K3s), AWS EC2, and GitHub Webhooks**.
 
-## Project overview
+The project automates the process of building a Docker image, publishing it to Amazon ECR, and deploying updated application versions to a Kubernetes cluster whenever code changes are pushed to GitHub.
 
-A code change pushed to the GitHub `main` branch sends a webhook to Jenkins. Jenkins checks out the source, builds a Docker image, authenticates to Amazon Elastic Container Registry (ECR), pushes a versioned image, and updates the Kubernetes Deployment. Kubernetes performs a rolling update of the website containers.
+---
+
+## Project Overview
+
+CloudTech is a static website hosted inside an Nginx Docker container. A Jenkins pipeline automates the build, image publishing, and Kubernetes deployment process.
+
+The project demonstrates practical experience with:
+
+- Continuous Integration and Continuous Deployment (CI/CD)
+- Docker image creation and containerization
+- Jenkins declarative pipelines
+- AWS infrastructure and container registry
+- Kubernetes deployments and rolling updates
+- GitHub webhook integration
+- Linux administration and automation
 
 ## Architecture
 
 ```text
-Developer change
-      |
-      v
-GitHub repository (main)
-      |
-      | GitHub webhook
-      v
-Jenkins pipeline on Amazon EC2
-      |
-      +--> Checkout source
-      |
-      +--> Build Docker image
-      |
-      +--> Authenticate to Amazon ECR
-      |
-      +--> Push versioned image
-      |
-      v
-Amazon ECR (private image repository)
-      |
-      v
-K3s Kubernetes on the same EC2 instance
-      |
-      +--> Deployment (2 replicas)
-      |
-      +--> Service (NodePort)
-      |
-      v
-CloudTech website
+        Developer
+            |
+            v
+       GitHub Repository
+            |
+            | GitHub Webhook
+            v
+       Jenkins on AWS EC2
+            |
+            v
+       Docker Image Build
+            |
+            v
+       Amazon ECR
+            |
+            v
+       Kubernetes (K3s)
+            |
+            v
+       CloudTech Website
 ```
 
-## Technology stack
+## Technology Stack
 
-- **AWS EC2** – Amazon Linux 2023 host for the self-managed tools
-- **Jenkins** – CI/CD automation
-- **GitHub** – Public source-code repository and webhook trigger
-- **Docker** – Container image build
-- **Amazon ECR** – Private Docker image registry
-- **K3s / Kubernetes** – Container orchestration and rolling deployment
-- **Nginx Alpine** – Web server inside the application container
-- **HTML, CSS, JavaScript** – Static website
+| Technology | Purpose |
+|---|---|
+| AWS EC2 | Hosts Jenkins and K3s |
+| Amazon Linux 2023 | Operating system |
+| Jenkins | CI/CD automation |
+| GitHub | Source code management |
+| GitHub Webhooks | Automated pipeline triggers |
+| Docker | Application containerization |
+| Amazon ECR | Docker image registry |
+| K3s Kubernetes | Container orchestration |
+| Nginx | Web server |
+| Linux | Server administration |
 
-## Pipeline stages
+## CI/CD Workflow
 
-1. **Checkout** – Jenkins retrieves the latest source from the GitHub `main` branch.
-2. **Build Docker Image** – Builds the website image from the `Dockerfile`, using the Jenkins build number as the image tag.
-3. **Authenticate with ECR** – Uses the EC2 instance role to obtain an ECR login token.
-4. **Push to ECR** – Tags and pushes the image to the private `cloudtech` repository.
-5. **Deploy to Kubernetes** – Updates the `cloudtech` Deployment to the new ECR image and waits for the rollout to complete.
+The Jenkins pipeline consists of the following stages:
 
-## Kubernetes deployment
+1. **Checkout:** Retrieves application source code from GitHub.
+2. **Build Docker Image:** Builds a Docker image using the project Dockerfile.
+3. **Authenticate with ECR:** Authenticates Docker with Amazon ECR using AWS CLI.
+4. **Push to ECR:** Tags and pushes the image to the ECR repository.
+5. **Deploy to Kubernetes:** Updates the Kubernetes Deployment with the new image.
+6. **Verify Rollout:** Waits for Kubernetes to complete the deployment rollout.
+
+## Kubernetes Deployment
+
+The application is deployed using a Kubernetes Deployment with two replicas.
 
 - Deployment name: `cloudtech`
-- Desired replicas: `2`
-- Container port: `80`
-- Service exposure: NodePort (the project was tested through port `30080`)
-- Image source: Amazon ECR private repository
+- Replicas: 2
+- Container port: 80
+- Container image: Amazon ECR
+- Update strategy: Kubernetes rolling update
 
-Both replicas ran on the same EC2 node. This demonstrates Kubernetes replica management and rolling updates, but it is **not high availability across multiple EC2 instances or availability zones**.
+**Infrastructure note:** Both replicas run on a single EC2-hosted K3s node. This demonstrates Kubernetes deployment and rolling-update functionality, but does not provide node-level high availability.
 
-## Repository structure
+## AWS Infrastructure
+
+The project used:
+
+- One EC2 instance (`t3.large`)
+- Amazon Linux 2023
+- Jenkins CI/CD server
+- Docker Engine
+- K3s Kubernetes
+- Amazon ECR private repository
+- IAM instance role for AWS access
+- EC2 security group rules
+
+The temporary project infrastructure was terminated after testing. The GitHub repository is retained as the project record.
+
+## Project Screenshots
+
+Screenshots below document the implementation and successful pipeline execution.
+
+### 1. CloudTech Website
+
+![CloudTech Website](screenshots/website.webp)
+
+### 2. Jenkins Pipeline
+
+![Jenkins Pipeline](screenshots/jenkins-pipeline.webp)
+
+### 3. GitHub Webhook
+
+![GitHub Webhook](screenshots/github-webhook.webp)
+
+### 4. Amazon ECR Image
+
+![Amazon ECR](screenshots/ecr-image.webp)
+
+### 5. Kubernetes Pods
+
+![Kubernetes Pods](screenshots/kubernetes-pods.webp)
+
+### 6. Kubernetes Deployment
+
+![Kubernetes Deployment](screenshots/kubernetes-deployment.webp)
+
+> Add your actual screenshots to the `screenshots/` folder using these filenames. These image links will work once the files are committed to GitHub.
+
+## Project Validation
+
+The following results were observed during testing:
+
+- Jenkins pipeline completed successfully.
+- Docker image was built successfully.
+- Image was pushed to Amazon ECR.
+- Kubernetes Deployment image was updated.
+- Kubernetes rollout completed successfully.
+- Both application replicas reached `Running` status.
+- GitHub webhook successfully triggered the Jenkins job after a repository update.
+- Updated website content was visible through the Kubernetes NodePort service.
+
+## Repository Structure
 
 ```text
-.
+cloudtech-cicd-automation/
+│
 ├── Dockerfile
 ├── Jenkinsfile
 ├── cloudtech-deployment.yaml
 ├── cloudtech-service.yaml
+│
 ├── index.html
 ├── style.css
 ├── script.js
-├── README.md
-└── screenshots/
-    ├── live-website-version-2.webp
-    ├── github-webhook-delivery.webp
-    ├── ecr-repository.webp
-    ├── kubernetes-deployment.webp
-    ├── jenkins-pipeline-job.webp
-    └── jenkins-login-page.webp
+│
+├── screenshots/
+│   ├── website.webp
+│   ├── jenkins-pipeline.webp
+│   ├── github-webhook.webp
+│   ├── ecr-image.webp
+│   ├── kubernetes-pods.webp
+│   └── kubernetes-deployment.webp
+│
+└── README.md
 ```
 
-## Screenshots
+## Key Learnings
 
-### Live website – Version 2
+Through this project, I gained hands-on experience with:
 
-![CloudTech website](screenshots/live-website-version-2.webp)
+- Building an end-to-end CI/CD pipeline using Jenkins.
+- Integrating GitHub Webhooks with Jenkins.
+- Building and managing Docker images.
+- Publishing container images to Amazon ECR.
+- Deploying containerized applications on Kubernetes.
+- Performing Kubernetes rolling updates.
+- Configuring AWS IAM access for automation.
+- Troubleshooting deployment and container-related issues.
 
-### GitHub webhook
+## Future Improvements
 
-![GitHub webhook delivery](screenshots/github-webhook-delivery.webp)
+- Add automated application testing.
+- Integrate Prometheus and Grafana monitoring.
+- Configure HTTPS using an Ingress controller.
+- Add pipeline notifications.
+- Implement automated rollback on deployment failure.
+- Use a managed Kubernetes environment for a multi-node deployment.
 
-### Amazon ECR repository
+---
 
-![Amazon ECR repository](screenshots/ecr-repository.webp)
+**Author:** Ameya Meshram
 
-### Kubernetes deployment verification
+**GitHub:** [Ameyameshram16](https://github.com/Ameyameshram16)
 
-![Kubernetes deployment](screenshots/kubernetes-deployment.webp)
+**Project Repository:** [CloudTech CI/CD Automation](https://github.com/Ameyameshram16/cloudtech-cicd-automation)
 
-### Jenkins pipeline job
-
-![Jenkins pipeline job](screenshots/jenkins-pipeline-job.webp)
-
-## How the project was tested
-
-- Confirmed Jenkins could clone the public GitHub repository.
-- Built the Docker image successfully.
-- Authenticated to Amazon ECR and pushed a versioned image.
-- Configured Kubernetes to pull the image from ECR using an image pull secret.
-- Verified two Kubernetes pods reached `Running` and `Ready`.
-- Updated the website source in GitHub and observed a webhook delivery.
-- Confirmed Jenkins detected the new commit, built and pushed a new image, and completed the Kubernetes rolling update.
-- Refreshed the website and verified the visible text `CI/CD Automated Deployment - Version 2`.
-
-## Security and operational notes
-
-- Do not commit AWS access keys, passwords, Kubernetes credentials, Jenkins secrets, or registry tokens to GitHub.
-- The ECR image pull secret uses a time-limited ECR authorization token. In a long-running deployment, configure a secure token-refresh mechanism.
-- Restrict Jenkins access (port `8080`) to trusted IP addresses. Do not expose the Kubernetes API (port `6443`) publicly.
-- The project used a single EC2 instance for learning and cost control. It is not a production high-availability architecture.
-- The EC2 public IP and other temporary infrastructure details are intentionally not documented here.
-
-## Cleanup performed after the demo
-
-The AWS infrastructure was used as a temporary learning environment. Before deleting resources, preserve this repository and its screenshots in GitHub.
-
-When cleaning up AWS, review and remove the resources that were created for this project, such as:
-- EC2 instance
-- Associated EBS volumes and snapshots, if no longer required
-- Elastic IP address, if allocated
-- Security group rules created only for the project
-- IAM role and attached policies created only for the project
-- Amazon ECR image repository `cloudtech` and its images
-
-Check the AWS billing console after cleanup. Keep the GitHub repository; deleting AWS resources does not require deleting the source repository.
-
-## Learning outcomes
-
-- Built a Docker image for a static website.
-- Created a Jenkins declarative pipeline.
-- Connected GitHub webhooks to Jenkins.
-- Published versioned container images to Amazon ECR.
-- Deployed an application to Kubernetes using K3s.
-- Verified Kubernetes rolling updates after a source-code change.
